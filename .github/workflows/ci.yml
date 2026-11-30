@@ -1,4 +1,4 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíçÓ¢Ö¥¢ëiºÙbë5name: Alafia CI
+name: Alafia CI
 
 on:
   push:
@@ -30,4 +30,35 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/alafia_test
-      ALAFIA_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:ã{h‘éì¶»§q«^vÜİLMÌÂˆİ\Î‚ˆH\Ù\ÎˆXİ[ÛœËØÚXÚÛİ]ˆH\Ù\ÎˆXİ[ÛœËÜÙ]\[›ÙPˆÚ]‚ˆ›ÙK]™\œÚ[ÛˆŒ‚ˆØXÚNˆœBˆØXÚKY\[™[˜ŞK\]ˆ˜XÚÙ[™ÜXÚØYÙK[ØÚËšœÛÛ‚ˆH[ˆœHÚBˆH[ˆœH[ˆZYÜ˜]BˆH[ˆœH\İˆH[ˆœH[ˆÚXÚÂˆH[ˆœH[ˆÚXÚÎ›Ü[˜\B‚ˆœ›Û[™‚ˆ˜[YNˆœ›Û[™ÚXÚÜÂˆ[œË[ÛˆX[K[]\İˆY˜][Î‚ˆ[‚ˆÛÜšÚ[™ËY\™XİÜNˆœ›Û[™ˆİ\Î‚ˆH\Ù\ÎˆXİ[ÛœËØÚXÚÛİ]ˆH\Ù\ÎˆXİ[ÛœËÜÙ]\[›ÙPˆÚ]‚ˆ›ÙK]™\œÚ[ÛˆŒ‚ˆØXÚNˆœBˆØXÚKY\[™[˜ŞK\]ˆœ›Û[™ÜXÚØYÙK[ØÚËšœÛÛ‚ˆH[ˆœHÚBˆH[ˆœH[ˆ[ˆH[ˆœH[ˆZ[
+      ALAFIA_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/alafia_test
+      SESSION_SECRET: alafia-integration-test-secret-32-characters-minimum
+      FRONTEND_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run migrate
+      - run: npm test
+      - run: npm run check
+      - run: npm run check:openapi
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
