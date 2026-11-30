@@ -1,9 +1,5 @@
 import { askGemini } from '../services/gemini.service.js';
-
-const URGENCE = /(douleur.*poitrine|ne respire plus|difficult[ée] .{0,10}respirer|saign.*beaucoup|perte de connaissance|convulsion|empoisonn|suicid)/i;
-
-const URGENCE_REPLY =
-  "⚠️ Ces signes peuvent être graves. Contactez immédiatement les services d'urgence ou rendez-vous dans la structure de santé la plus proche. Ne restez pas seul(e).";
+import { EMERGENCY_REPLY, isEmergencyConcern } from '../services/medicalSafety.js';
 
 export async function postAssistantMessage(req, res, next) {
   try {
@@ -21,8 +17,8 @@ export async function postAssistantMessage(req, res, next) {
 
     const cleaned = message.trim();
 
-    if (URGENCE.test(cleaned)) {
-      return res.status(200).json({ reply: URGENCE_REPLY });
+    if (isEmergencyConcern(cleaned)) {
+      return res.status(200).json({ reply: EMERGENCY_REPLY });
     }
 
     const reply = await askGemini(cleaned);

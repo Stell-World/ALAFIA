@@ -22,3 +22,10 @@ export function getPool() {
 
   return pool;
 }
+
+export async function closePool() {
+  if (!pool) return;
+  const current = pool;
+  pool = undefined;
+  await current.end();
+}

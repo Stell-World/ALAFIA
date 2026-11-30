@@ -7,5 +7,5 @@ export function getGeminiApiKey() {
 }
 
 export function getGeminiModel() {
-  return process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  return process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 }

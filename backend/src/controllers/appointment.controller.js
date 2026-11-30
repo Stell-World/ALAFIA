@@ -75,8 +75,52 @@ export async function listAppointments(req, res, next) {
 }
 
 export async function createAppointment(req, res, next) {
-  const { values, error } = validateAppointment(req.body || {});
+  const body = req.body || {};
+  if (Object.hasOwn(body, 'createReminder') && typeof body.createReminder !== 'boolean') {
+    return res.status(400).json({ error: 'createReminder doit être un booléen.' });
+  }
+  const createReminder = body.createReminder === true;
+  const { values, error } = validateAppointment(body);
   if (error) return res.status(400).json({ error });
+
+  if (createReminder && Date.parse(values.startsAt) <= Date.now() + 60 * 60 * 1000) {
+    return res.status(400).json({ error: 'Le rendez-vous doit être prévu à plus d’une heure pour recevoir un rappel une heure avant.' });
+  }
+
+  if (createReminder) values.reminderChannels = ['platform'];
+
+  if (createReminder) {
+    let client;
+    try {
+      client = await getPool().connect();
+      await client.query('BEGIN');
+      const result = await client.query(
+        `INSERT INTO patient_appointments (user_id, starts_at, timezone, location, reason, reminder_channels)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, starts_at, timezone, location, reason, reminder_channels, created_at, updated_at`,
+        [req.session.userId, values.startsAt, values.timezone, values.location, values.reason, values.reminderChannels]
+      );
+      const appointment = mapAppointment(result.rows[0]);
+      const reminderResult = await client.query(
+        `INSERT INTO patient_reminders (user_id, reminder_type, reference_id, label, scheduled_at, timezone, channels)
+         SELECT $1, 'appointment', $2, $3, $4::timestamptz - INTERVAL '1 hour', $5, ARRAY['platform']::text[]
+         WHERE $4::timestamptz - INTERVAL '1 hour' > NOW()
+         RETURNING id`,
+        [req.session.userId, appointment.id, `Rendez-vous : ${values.reason}`.slice(0, 120), values.startsAt, values.timezone]
+      );
+      if (!reminderResult.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Le rendez-vous doit être prévu à plus d’une heure pour recevoir un rappel une heure avant.' });
+      }
+      await client.query('COMMIT');
+      return res.status(201).json({ appointment, reminderCreated: true });
+    } catch (error) {
+      await client?.query('ROLLBACK').catch(() => {});
+      return next(error);
+    } finally {
+      client?.release();
+    }
+  }
 
   try {
     const result = await getPool().query(

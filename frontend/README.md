@@ -1,16 +1,21 @@
-# React + Vite
+# Alafia Santé+ — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Portail patient React/Vite en français. Il utilise les routes REST du backend et les sessions par cookie.
 
-Currently, two official plugins are available:
+Dans **Mon suivi**, l’import des données historiques se lance explicitement après connexion. Il ne lit que les clés `localStorage` dont le nom évoque mesures, médicaments, grossesse, rendez-vous ou profil santé. Le profil santé n’est importé que si l’ancien objet contient `healthDataConsent: true`. Les valeurs de format inconnu sont signalées comme ignorées; rien n’est supprimé côté navigateur. Vérifier les données côté serveur avant tout effacement manuel. Le schéma du backend est v1; si l’ancienne application emploie d’autres noms de clés/champs, ajouter un adaptateur correspondant avant d’utiliser l’import.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Développement local
 
-## React Compiler
+1. Copiez `.env.example` vers `.env` si l’API n’est pas sur `http://localhost:3000`.
+2. Installez les dépendances avec `npm ci`.
+3. Lancez `npm run dev`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+`VITE_ALAFIA_API_URL` indique l’origine du backend (ex. `http://localhost:3000`), sans suffixe `/api`. Le backend doit autoriser l’origine du frontend dans `FRONTEND_ORIGIN`; les cookies de session nécessitent `credentials` et CORS configuré pour cette origine.
 
-## Expanding the Oxlint configuration
+## Déploiement Render
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Créer un service **Static Site** avec le dossier `frontend` comme Root Directory, `npm ci` comme Build Command et `npm run build` comme Publish Directory `dist`. Définir `VITE_ALAFIA_API_URL` avec l’URL publique HTTPS du backend avant le build. Ajouter l’URL publique du frontend à `FRONTEND_ORIGIN` côté backend, puis redéployer les deux services.
+
+Le paiement affiché est une simulation sandbox. Les notifications SMS/WhatsApp et les e-mails de vérification ne sont pas envoyés par cette interface locale. Le dépôt de justificatifs exige le stockage privé du backend correctement configuré.
+
+Si frontend et backend utilisent deux domaines distincts, les cookies de session doivent être configurés pour le cross-site (`SESSION_SAME_SITE=none`, cookie `Secure` en production) et le navigateur doit les accepter. Un domaine personnalisé partagé ou un proxy `/api` sous le même domaine est préférable, car certains navigateurs bloquent les cookies tiers.

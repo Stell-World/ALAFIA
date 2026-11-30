@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: alafia-api
+    name: alafia-api-stell-world-2026
     runtime: node
     plan: free
     region: frankfurt
@@ -17,12 +17,14 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-flash-latest
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.1-flash-lite
       - key: GEMINI_TIMEOUT_MS
         value: "15000"
       - key: DATABASE_URL
         fromDatabase:
-          name: alafia-postgres
+          name: alafia-postgres-stell-world-2026
           property: connectionString
       - key: DATABASE_SSL
         value: "false"
@@ -30,9 +32,34 @@ services:
         generateValue: true
       - key: SESSION_SAME_SITE
         value: none
+      - key: PAYMENT_SANDBOX_WEBHOOK_SECRET
+        generateValue: true
+  - type: web
+    name: alafia-sante-stell-world-2026
+    runtime: static
+    branch: feature/backend-gemini
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_ALAFIA_API_URL
+        value: https://alafia-api-stell-world-2026.onrender.com
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
 
 databases:
-  - name: alafia-postgres
+  - name: alafia-postgres-stell-world-2026
     databaseName: alafia
     user: alafia
     plan: free
