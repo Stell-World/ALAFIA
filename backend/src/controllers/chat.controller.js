@@ -1,9 +1,7 @@
 import { getPool } from '../config/database.js';
 import { askGemini } from '../services/gemini.service.js';
+import { EMERGENCY_REPLY, isEmergencyConcern } from '../services/medicalSafety.js';
 
-const URGENCE = /(douleur.*poitrine|ne respire plus|difficult[ée] .{0,10}respirer|saign.*beaucoup|perte de connaissance|convulsion|empoisonn|suicid)/i;
-const URGENCE_REPLY =
-  "Ces signes peuvent être graves. Contactez immédiatement les services d'urgence ou rendez-vous dans la structure de santé la plus proche. Ne restez pas seul(e).";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function normalizeMessages(body) {
@@ -100,7 +98,7 @@ export async function postChatMessage(req, res, next) {
     }
 
     const latestMessage = messages.at(-1).content;
-    const reply = URGENCE.test(latestMessage) ? URGENCE_REPLY : await askGemini(messages);
+    const reply = isEmergencyConcern(latestMessage) ? EMERGENCY_REPLY : await askGemini(messages);
 
     if (!shouldSave) return res.json({ reply });
 
